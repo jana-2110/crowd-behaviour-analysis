@@ -53,7 +53,6 @@ if __name__ == "__main__":
     
     model, processor, device = load_clip_model()
     if model:
-    if model:
         result = analyze_image(image_path, model, processor, device)
         if result:
             behavior, score = result
