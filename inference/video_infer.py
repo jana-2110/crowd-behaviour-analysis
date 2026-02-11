@@ -9,7 +9,10 @@ import shutil
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 from models.clip_loader import load_clip_model
+from models.yolo_loader import load_yolo_model
 from utils.frame_extractor import extract_frames
+import cv2
+import numpy as np
 
 BEHAVIORS = [
     "people walking normally",
@@ -20,7 +23,7 @@ BEHAVIORS = [
     "crowd dispersing suddenly"
 ]
 
-def analyze_video(video_path, model, processor, device):
+def analyze_video(video_path, clip_model, clip_processor, clip_device, yolo_model):
     """
     Analyzes a video to detect crowd behavior.
     """
@@ -36,14 +39,38 @@ def analyze_video(video_path, model, processor, device):
     print(f"Analyzing {len(frame_paths)} frames...")
     
     results = {}
+    person_counts = []
     
     for frame_path in frame_paths:
         try:
+            # --- YOLO Inference ---
+            if yolo_model:
+                yolo_results = yolo_model(frame_path, verbose=False)
+                person_count = 0
+                
+                # Load image for annotation
+                image_cv = cv2.imread(frame_path)
+                
+                for result in yolo_results:
+                    boxes = result.boxes
+                    for box in boxes:
+                        cls = int(box.cls[0])
+                        if cls == 0: # Person
+                            person_count += 1
+                            x1, y1, x2, y2 = map(int, box.xyxy[0])
+                            cv2.rectangle(image_cv, (x1, y1), (x2, y2), (0, 255, 0), 2)
+                
+                person_counts.append(person_count)
+                
+                # Overwrite frame with annotated version
+                cv2.imwrite(frame_path, image_cv)
+            
+            # --- CLIP Inference ---
             image = Image.open(frame_path)
-            inputs = processor(text=BEHAVIORS, images=image, return_tensors="pt", padding=True).to(device)
+            inputs = clip_processor(text=BEHAVIORS, images=image, return_tensors="pt", padding=True).to(clip_device)
 
             with torch.no_grad():
-                outputs = model(**inputs)
+                outputs = clip_model(**inputs)
             
             logits_per_image = outputs.logits_per_image
             probs = logits_per_image.softmax(dim=1)
@@ -55,19 +82,26 @@ def analyze_video(video_path, model, processor, device):
                 results[detected_behavior] = 0
             results[detected_behavior] += 1
             
-            print(f"Frame {os.path.basename(frame_path)}: {detected_behavior} ({top_prob.item():.4f})")
+            p_count_str = f", Persons: {person_count}" if yolo_model else ""
+            print(f"Frame {os.path.basename(frame_path)}: {detected_behavior} ({top_prob.item():.4f}){p_count_str}")
             
         except Exception as e:
             print(f"Error processing frame {frame_path}: {e}")
 
-    # Clean up temp frames
+    # Clean up temp frames (DISABLE for debugging if needed, but keeping enabled)
     shutil.rmtree(temp_folder)
     
+    print("-" * 30)
     if results:
         most_frequent_behavior = max(results, key=results.get)
-        print(f"\nMost Frequent Detected Behavior: {most_frequent_behavior}")
+        print(f"Most Frequent Detected Behavior: {most_frequent_behavior}")
     else:
-        print("\nNo behavior detected.")
+        print("No behavior detected.")
+        
+    if person_counts:
+        avg_persons = sum(person_counts) / len(person_counts)
+        print(f"Average Person Count: {avg_persons:.1f}")
+        print(f"Max Person Count: {max(person_counts)}")
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
@@ -76,6 +110,8 @@ if __name__ == "__main__":
 
     video_path = sys.argv[1]
     
-    model, processor, device = load_clip_model()
-    if model:
-        analyze_video(video_path, model, processor, device)
+    clip_model, clip_processor, clip_device = load_clip_model()
+    yolo_model = load_yolo_model()
+    
+    if clip_model:
+        analyze_video(video_path, clip_model, clip_processor, clip_device, yolo_model)
