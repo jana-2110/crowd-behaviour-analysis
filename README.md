@@ -73,10 +73,10 @@ To avoid rate limits when downloading models from Hugging Face, you can set your
 ### Image Inference
 
 Analyze a single image:
-
 ```bash
 python inference/image_infer.py "data/sample_image.jpg"
 ```
+This will output the detected behavior and the count of persons. It will also save an annotated image as `annotated_<filename>`.
 
 ### Video Inference
 
