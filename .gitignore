@@ -54,11 +54,18 @@ coverage.xml
 .vscode/
 
 # Project specific
-temp_frames/
 data/
 test video/
-*.mp4
+
+# Model weights
+*.pt
+
+# Output / media files
+output_*.mp4
+annotated_*.jpg
+annotated_*.png
 *.avi
 *.mov
-*.jpg
-*.png
+
+# Gemini
+.gemini/
