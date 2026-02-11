@@ -85,7 +85,7 @@ Analyze a video file:
 ```bash
 python inference/video_infer.py "data/sample_video.mp4"
 ```
-This will process the video frame-by-frame, outputting behavior and person counts for each frame, and finally a summary of the most frequent behavior and average crowd size.
+This will process the video frame-by-frame, outputting behavior and person counts for each frame. **It also saves an annotated video file named `output_<original_filename>.mp4`** in the same directory. Finally, it prints a summary of the most frequent behavior and average crowd size.
 
 ## 🔍 Supported Behaviors
 

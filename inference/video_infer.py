@@ -41,6 +41,13 @@ def analyze_video(video_path, clip_model, clip_processor, clip_device, yolo_mode
     results = {}
     person_counts = []
     
+    # Initialize Video Writer
+    first_frame = cv2.imread(frame_paths[0])
+    height, width, layers = first_frame.shape
+    size = (width, height)
+    output_video_path = f"output_{os.path.basename(video_path)}"
+    out = cv2.VideoWriter(output_video_path, cv2.VideoWriter_fourcc(*'mp4v'), 1, size)
+    
     for frame_path in frame_paths:
         try:
             # --- YOLO Inference ---
@@ -64,6 +71,13 @@ def analyze_video(video_path, clip_model, clip_processor, clip_device, yolo_mode
                 
                 # Overwrite frame with annotated version
                 cv2.imwrite(frame_path, image_cv)
+                
+                # Write to video
+                out.write(image_cv)
+            else:
+                 # If no YOLO, just read and write original frame (or CLIP annotated if we added that)
+                 img = cv2.imread(frame_path)
+                 out.write(img)
             
             # --- CLIP Inference ---
             image = Image.open(frame_path)
@@ -87,6 +101,10 @@ def analyze_video(video_path, clip_model, clip_processor, clip_device, yolo_mode
             
         except Exception as e:
             print(f"Error processing frame {frame_path}: {e}")
+
+    # Release video writer
+    out.release()
+    print(f"Output video saved to {output_video_path}")
 
     # Clean up temp frames (DISABLE for debugging if needed, but keeping enabled)
     shutil.rmtree(temp_folder)
