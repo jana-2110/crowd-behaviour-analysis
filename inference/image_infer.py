@@ -53,7 +53,11 @@ if __name__ == "__main__":
     
     model, processor, device = load_clip_model()
     if model:
-        behavior, score = analyze_image(image_path, model, processor, device)
-        if behavior:
+    if model:
+        result = analyze_image(image_path, model, processor, device)
+        if result:
+            behavior, score = result
             print(f"\nDetected Behavior: {behavior}")
             print(f"Confidence Score: {score:.4f}")
+        else:
+            print("Failed to analyze image.")
