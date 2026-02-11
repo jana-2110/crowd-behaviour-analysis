@@ -9,8 +9,9 @@ Detect and classify different human crowd behaviors from images or video frames 
 ## 🚀 Features
 
 -   **Zero-Shot Classification**: Uses natural language descriptions to detect behaviors.
+-   **Object Detection**: Uses **YOLOv8** to detect and count individuals in the crowd.
 -   **Multi-Modal**: Works on both images and video frames.
--   **No Retraining Required**: Leverages the pre-trained knowledge of CLIP.
+-   **No Retraining Required**: Leverages the pre-trained knowledge of CLIP and YOLOv8.
 -   **Easy to Use**: Simple command-line interface for inference.
 
 ## 📂 Project Structure
@@ -19,9 +20,9 @@ Detect and classify different human crowd behaviors from images or video frames 
 📦 crowd-behaviour-analysis
 ├── 📂 data/             # Directory for input images/videos
 ├── 📂 inference/        # Inference scripts
-│   ├── image_infer.py   # Analyze single images
-│   └── video_infer.py   # Analyze video files (frame-by-frame)
-├── 📂 models/           # Model loading utilities
+│   ├── image_infer.py   # Analyze single images (CLIP + YOLO)
+│   └── video_infer.py   # Analyze video files (CLIP + YOLO frame-by-frame)
+├── 📂 models/           # Model loading utilities (CLIP, YOLO)
 ├── 📂 utils/            # Helper scripts (e.g., frame extraction)
 ├── requirements.txt     # Python dependencies
 └── README.md            # Project documentation
@@ -84,6 +85,7 @@ Analyze a video file:
 ```bash
 python inference/video_infer.py "data/sample_video.mp4"
 ```
+This will process the video frame-by-frame, outputting behavior and person counts for each frame, and finally a summary of the most frequent behavior and average crowd size.
 
 ## 🔍 Supported Behaviors
 
@@ -98,7 +100,9 @@ The system currently detects the following top-level behaviors:
 
 ## 🧠 Technical Details
 
-This project uses OpenAI's **CLIP (openai/clip-vit-base-patch32)** model. CLIP (Contrastive Language-Image Pre-Training) is a neural network trained on a variety of (image, text) pairs. It can be instructed in natural language to predict the most relevant text snippet, given an image, without directly optimizing for the task.
+This project uses a hybrid approach:
+1.  **OpenAI's CLIP (openai/clip-vit-base-patch32)**: For zero-shot behavior classification. CLIP (Contrastive Language-Image Pre-Training) matches images to natural language descriptions.
+2.  **YOLOv8 (Ultralytics)**: For object detection (specifically persons) to estimate crowd density and location.
 
 ## 🚧 Limitations & Future Work
 
